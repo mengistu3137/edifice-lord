@@ -1,0 +1,29 @@
+# ============================================================
+# Beekan Bakery SPA Configuration for Apache Shared Hosting
+# ============================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # --- 1a. Explicit Pass-Through for Static XML & Text Files ---
+    # Ensures Apache directly serves sitemap, robots, and google verification files
+    RewriteRule ^(sitemap\.xml|robots\.txt|google.*\.html)$ - [L]
+
+    # --- 1b. HTTP -> HTTPS (301) ---
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
+    RewriteRule ^ https://beekanbakery.com%{REQUEST_URI} [L,R=301]
+
+    # --- 1c. www -> non-www ---
+    RewriteCond %{HTTP_HOST} ^www\.beekanbakery\.com$ [NC]
+    RewriteRule ^ https://beekanbakery.com%{REQUEST_URI} [L,R=301]
+
+    # --- 1d. SPA routing (React Router) ---
+    RewriteRule ^index\.html$ - [L]
+
+    # Only forward to index.html if the requested file/directory does NOT exist on disk
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /index.html [L]
+</IfModule>

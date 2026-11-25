@@ -1,0 +1,21 @@
+# Allow search engines to index public bakery pages & food imagery
+User-agent: *
+Allow: /
+Allow: /sitemap.xml
+Allow: /icons/
+Allow: /logo.jpg
+
+# Disallow private operational dashboards & management APIs from search results
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /production
+Disallow: /inventory
+Disallow: /payroll
+Disallow: /receiving
+Disallow: /daily-closing
+Disallow: /reports
+Disallow: /users
+Disallow: /settings
+
+# Direct crawlers to your sitemap
+Sitemap: https://beekanbakery.com/sitemap.xml

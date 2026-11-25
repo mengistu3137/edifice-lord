@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  
+  <!-- 🏠 Primary Homepage & Showcase -->
+  <url>
+    <loc>https://beekanbakery.com/</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+
+    <!-- 💍 Grand Tier Wedding Cake Image -->
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1761116115845-5fe2b464e2b8</image:loc>
+      <image:title>Beekan Bakery Custom Wedding Cake Grand Tier</image:title>
+      <image:caption>Multi-tiered celebration wedding cake handcrafted in Jimma, Ethiopia</image:caption>
+    </image:image>
+
+    <!-- 🍫 Royal Chocolate Ganache Torta Image -->
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1578985545062-69928b1d9587</image:loc>
+      <image:title>Beekan Bakery Royal Chocolate Ganache Torta</image:title>
+      <image:caption>Rich Belgian dark chocolate celebration torta cake</image:caption>
+    </image:image>
+
+    <!-- 🎉 Children Birthday Cake Image -->
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1606983340126-99ab4feaa64a</image:loc>
+      <image:title>Beekan Bakery Birthday Celebration Cake</image:title>
+      <image:caption>Children birthday party cake with colorful sprinkles</image:caption>
+    </image:image>
+
+    <!-- 🥖 Stone-Deck Artisan Bread Image -->
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1509440159596-0249088772ff</image:loc>
+      <image:title>Beekan Bakery Artisan Sourdough and Hearth Bread</image:title>
+      <image:caption>Freshly baked artisan hearth loaves in Jimma</image:caption>
+    </image:image>
+
+    <!-- 🥐 Hot Morning Fetira and Pastries Image -->
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1555507036-ab1f4038808a</image:loc>
+      <image:title>Beekan Bakery Hot Fetira and Morning Pastries</image:title>
+      <image:caption>Flaky butter Fetira, Bonbolino, and morning pastries</image:caption>
+    </image:image>
+
+    <!-- 🥛 Highland Farm-Fresh Milk Image -->
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1550583724-b2692b85b150</image:loc>
+      <image:title>Beekan Bakery Farm-Fresh Pasteurized Mama Milk</image:title>
+      <image:caption>Cold-chain pasteurized milk and probiotic Erigo yogurt</image:caption>
+    </image:image>
+  </url>
+
+  <!-- 🔐 Staff Sign In Portal -->
+  <url>
+    <loc>https://beekanbakery.com/login</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+</urlset>
