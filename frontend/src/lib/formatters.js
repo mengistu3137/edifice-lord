@@ -1,45 +1,33 @@
 import { format, parseISO } from "date-fns";
-import { env } from "../config/env.js";
 
-/**
- * Formats a monetary number into Ethiopian Birr (ETB)
- * @param {number|string} amount
- * @returns {string} e.g. "2,450.50 ETB"
- */
 export function formatCurrency(amount) {
   const numeric = Number(amount) || 0;
-  const formattedNumber = new Intl.NumberFormat(env.VITE_DEFAULT_LOCALE, {
+  return `${numeric.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(numeric);
-
-  return `${formattedNumber} ${env.VITE_CURRENCY_CODE}`;
+  })} ETB`;
 }
 
-/**
- * Formats item quantities cleanly with optional unit of measurement (UOM)
- * @param {number|string} quantity
- * @param {string} [uom='']
- * @returns {string} e.g. "150 PCS" or "12.50 KG"
- */
-export function formatQuantity(quantity, uom = "") {
-  const numeric = Number(quantity) || 0;
-  const hasDecimals = numeric % 1 !== 0;
-
-  const formatted = new Intl.NumberFormat(env.VITE_DEFAULT_LOCALE, {
-    minimumFractionDigits: hasDecimals ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(numeric);
-
-  return uom ? `${formatted} ${uom}` : formatted;
+export function formatEtb(amount) {
+  const numeric = Number(amount) || 0;
+  return `${numeric.toLocaleString("en-US")} ETB`;
 }
 
-/**
- * Formats an ISO date string to a display-ready date
- * @param {string|Date} date
- * @param {string} [formatStr='MMM dd, yyyy']
- * @returns {string}
- */
+export function formatCompactEtb(amount) {
+  const numeric = Number(amount) || 0;
+  if (numeric >= 1_000_000) {
+    return `${(numeric / 1_000_000).toFixed(1)}M ETB`;
+  }
+  if (numeric >= 1_000) {
+    return `${(numeric / 1_000).toFixed(0)}K ETB`;
+  }
+  return `${numeric} ETB`;
+}
+
+export function formatNumber(val) {
+  return Number(val || 0).toLocaleString("en-US");
+}
+
 export function formatDate(date, formatStr = "MMM dd, yyyy") {
   if (!date) return "-";
   try {
@@ -50,11 +38,6 @@ export function formatDate(date, formatStr = "MMM dd, yyyy") {
   }
 }
 
-/**
- * Formats an ISO date string to date and time
- * @param {string|Date} date
- * @returns {string}
- */
 export function formatDateTime(date) {
   return formatDate(date, "MMM dd, yyyy HH:mm");
 }

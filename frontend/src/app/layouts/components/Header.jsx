@@ -1,11 +1,12 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { useAuthStore } from "../../../stores/auth.store.js";
-import { useUiStore } from "../../../stores/ui.store.js";
+
 import { useAuth } from "../../../features/auth/hooks/useAuth.js";
 import Logo from "../../../components/common/Logo.jsx";
 import { Button } from "../../../components/ui/Button.jsx";
 import { Menu, User, LogOut } from "lucide-react";
+import { useUiStore } from "../../../stores/ui.stores.js";
 
 export function Header() {
   const { user } = useAuthStore();

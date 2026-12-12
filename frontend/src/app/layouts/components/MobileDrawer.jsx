@@ -1,8 +1,6 @@
 import React, { useEffect } from "react";
 import { NavLink } from "react-router-dom";
-import { useAuthStore } from "../../../stores/auth.store.js";
-import { useUiStore } from "../../../stores/ui.store.js";
-import { useAuth } from "../../../features/auth/hooks/useAuth.js";
+
 import Logo from "../../../components/common/Logo.jsx";
 import {
   X,
@@ -24,6 +22,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button.jsx";
+import { useAuthStore } from "../../../stores/auth.store.js";
+import { useUiStore } from "../../../stores/ui.stores.js";
 
 export function MobileDrawer() {
   const { user } = useAuthStore();

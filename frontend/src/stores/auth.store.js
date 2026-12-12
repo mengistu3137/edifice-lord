@@ -1,44 +1,15 @@
 import { create } from "zustand";
-import { STORAGE_KEYS } from "../lib/constants.js";
 
-export const useAuthStore = create((set, get) => ({
-  user: null,
-  accessToken: null,
-  isAuthenticated: false,
-  isHydrating: true,
-
-  setSession: ({ user, accessToken, refreshToken }) => {
-    if (refreshToken) {
-      localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
-    }
-    set({
-      user,
-      accessToken,
-      isAuthenticated: Boolean(user && accessToken),
-      isHydrating: false,
-    });
-  },
-
-  setAccessToken: (accessToken) => {
-    set({ accessToken, isAuthenticated: Boolean(accessToken && get().user) });
-  },
-
-  setUser: (user) => {
-    set({ user, isAuthenticated: Boolean(user && get().accessToken) });
-  },
-
-  setHydrating: (isHydrating) => {
-    set({ isHydrating });
-  },
-
-  logout: () => {
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.ACTIVE_BRANCH_ID);
-    set({
-      user: null,
-      accessToken: null,
-      isAuthenticated: false,
-      isHydrating: false,
-    });
-  },
+export const useAuthStore = create((set) => ({
+    user: {
+        id: "USR-001",
+        name: "Admin Officer",
+        email: "admin@edificelord.com",
+        roles: ["SUPER_ADMIN"],
+    },
+    token: null,
+    isAuthenticated: true,
+    setUser: (user) => set({ user, isAuthenticated: !!user }),
+    setToken: (token) => set({ token }),
+    clearAuth: () => set({ user: null, token: null, isAuthenticated: false }),
 }));
