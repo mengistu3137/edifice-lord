@@ -1,11 +1,22 @@
 import React from "react";
 
-export default function Logo({ size = "md", showName = true, className = "" }) {
+/**
+ * tone="dark"  → for light backgrounds (default, unchanged look)
+ * tone="light" → for dark / navy backgrounds such as the public header
+ */
+export default function Logo({
+	size = "md",
+	showName = true,
+	tone = "dark",
+	className = "",
+}) {
 	const iconSizes = {
 		sm: "w-7 h-7",
 		md: "w-9 h-9",
 		lg: "w-12 h-12",
 	};
+
+	const isLight = tone === "light";
 
 	return (
 		<div className={`flex items-center gap-2.5 ${className}`}>
@@ -20,6 +31,7 @@ export default function Logo({ size = "md", showName = true, className = "" }) {
 					fill="none"
 					xmlns="http://www.w3.org/2000/svg"
 					className="w-5 h-5 text-white"
+					aria-hidden="true"
 				>
 					<path
 						d="M16 4L18.5 7.5L22 6L20.5 10.5H11.5L10 6L13.5 7.5L16 4Z"
@@ -50,11 +62,15 @@ export default function Logo({ size = "md", showName = true, className = "" }) {
 				<div className="flex flex-col min-w-0">
 					<span
 						className="font-display font-extrabold tracking-tight leading-none text-base"
-						style={{ color: "#023270" }}
+						style={{ color: isLight ? "#ffffff" : "#023270" }}
 					>
 						Edifice<span style={{ color: "#0da6f2" }}>Lord</span>
 					</span>
-					<span className="text-[9px] font-bold tracking-widest text-slate-500 uppercase mt-0.5">
+					<span
+						className={`text-[9px] font-bold tracking-widest uppercase mt-0.5 ${
+							isLight ? "text-slate-300" : "text-slate-500"
+						}`}
+					>
 						Building Management
 					</span>
 				</div>

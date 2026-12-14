@@ -6,8 +6,10 @@ export function ResilientImage({
 	alt = "",
 	fallbackTitle = "Edifice Space",
 	className = "",
+	loading = "lazy",
 }) {
-	const [hasError, setHasError] = useState(false);
+	const [erroredSrc, setErroredSrc] = useState(null);
+	const hasError = erroredSrc === src;
 
 	if (hasError || !src) {
 		return (
@@ -29,9 +31,9 @@ export function ResilientImage({
 		<img
 			src={src}
 			alt={alt}
-			onError={() => setHasError(true)}
+			onError={() => setErroredSrc(src)}
 			className={className}
-			loading="lazy"
+			loading={loading}
 		/>
 	);
 }
