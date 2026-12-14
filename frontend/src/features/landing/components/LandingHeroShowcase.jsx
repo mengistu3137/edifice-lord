@@ -1,378 +1,310 @@
-import React, { useState, useEffect, useRef } from "react";
+// frontend/src/features/landing/components/LandingHeroShowcase.jsx
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Layers,
-  ArrowDown,
-  Building,
-  ArrowLeftRight,
-  FileSignature,
-  CalendarCheck,
-  CheckCircle2,
-  Sparkles,
-  Play,
-  Pause,
-  MapPin,
+	ArrowRight,
+	CalendarCheck,
+	Film,
+	Image as ImageIcon,
+	Pause,
+	Play,
 } from "lucide-react";
-import { formatEtb } from "../../../lib/formatters.js";
-import { SPATIAL_IMAGES, UNIT_TYPE_IMAGES } from "../../../utils/media.js";
+import { HERO_VIDEOS, getUnitCardImage } from "../../../utils/media.js";
 import { ResilientImage } from "../../../components/common/ResilientImage.jsx";
+import { HeroMediaStage } from "./hero/HeroMediaStage.jsx";
 
-const PERSPECTIVES = [
-  { id: "facade", label: "Shopfront Facade", icon: Layers },
-  { id: "interior", label: "Interior Volume", icon: ArrowDown },
-  { id: "executive", label: "Executive Space", icon: Building },
-  { id: "floorplan", label: "CAD Layout", icon: ArrowLeftRight },
-];
+const SCROLL_OFFSET = 88;
 
 export function LandingHeroShowcase({
-  featuredUnits = [],
-  activeUnit,
-  onSelectUnit,
-  onApplyLease,
-  onScheduleInspection,
+	activeUnit,
+	onScheduleInspection,
 }) {
-  const [perspective, setPerspective] = useState("facade");
-  const [panOffset, setPanOffset] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-  const [progress, setProgress] = useState(0);
-  const timerRef = useRef(null);
-  const progressIntervalRef = useRef(null);
+	const [activeSlide, setActiveSlide] = useState(HERO_VIDEOS[0].id);
+	const [isPaused, setIsPaused] = useState(false);
+	const [reduceMotion, setReduceMotion] = useState(false);
+	const [failedVideoIds, setFailedVideoIds] = useState({});
+	const lastUnitId = useRef(null);
 
-  const CYCLE_INTERVAL = 7000;
+	/* Respect OS reduced-motion preference */
+	useEffect(() => {
+		const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+		if (!query) return undefined;
+		const sync = () => setReduceMotion(query.matches);
+		sync();
+		query.addEventListener?.("change", sync);
+		return () => query.removeEventListener?.("change", sync);
+	}, []);
 
-  useEffect(() => {
-    if (!isAutoPlaying) {
-      clearInterval(timerRef.current);
-      clearInterval(progressIntervalRef.current);
-      setProgress(0);
-      return;
-    }
+	/* Selecting a different unit from the vacancy gallery previews its interior */
+	useEffect(() => {
+		const id = activeUnit?.id ?? null;
+		if (
+			lastUnitId.current !== null &&
+			id !== null &&
+			id !== lastUnitId.current
+		) {
+			setActiveSlide("space");
+		}
+		lastUnitId.current = id;
+	}, [activeUnit?.id]);
 
-    const stepMs = 50;
-    progressIntervalRef.current = setInterval(() => {
-      setProgress((prev) => Math.min(100, prev + (stepMs / CYCLE_INTERVAL) * 100));
-    }, stepMs);
+	const slides = useMemo(() => {
+		const videos = HERO_VIDEOS.map((v) => ({
+			id: v.id,
+			label: v.label,
+			tag: v.tag,
+			caption: v.caption,
+			type: "video",
+			src: v.src,
+			poster: v.poster,
+		}));
 
-    timerRef.current = setInterval(() => {
-      setPerspective((curr) => {
-        const idx = PERSPECTIVES.findIndex((p) => p.id === curr);
-        const nextIdx = (idx + 1) % PERSPECTIVES.length;
-        return PERSPECTIVES[nextIdx].id;
-      });
-      setProgress(0);
-    }, CYCLE_INTERVAL);
+		const space = activeUnit
+			? [
+				{
+					id: "space",
+					label: `Space ${activeUnit.unitNumber}`,
+					tag: activeUnit.unitType,
+					caption: `${activeUnit.buildingName} · ${activeUnit.specs.areaSqm} m²`,
+					type: "image",
+					src: getUnitCardImage(activeUnit.unitType, activeUnit.id),
+					poster: getUnitCardImage(activeUnit.unitType, activeUnit.id),
+					alt: `${activeUnit.unitNumber}, ${activeUnit.unitType}, ready to lease`,
+				},
+			]
+			: [];
 
-    return () => {
-      clearInterval(timerRef.current);
-      clearInterval(progressIntervalRef.current);
-    };
-  }, [isAutoPlaying, perspective]);
+		return [...videos, ...space];
+	}, [activeUnit]);
 
-  if (!activeUnit) return null;
+	const videoSlides = useMemo(
+		() => slides.filter((s) => s.type === "video"),
+		[slides],
+	);
 
-  const getImageForPerspective = () => {
-    if (perspective === "facade") {
-      return UNIT_TYPE_IMAGES[activeUnit.unitType] || SPATIAL_IMAGES.facade;
-    }
-    if (perspective === "interior") {
-      return SPATIAL_IMAGES.interior;
-    }
-    if (perspective === "executive") {
-      return SPATIAL_IMAGES.officeReady;
-    }
-    return SPATIAL_IMAGES.atriumLobby;
-  };
+	const findNextPlayableVideoId = useCallback(
+		(fromId, failedMap) => {
+			if (!videoSlides.length) return null;
+			const startIdx = videoSlides.findIndex((v) => v.id === fromId);
+			const baseIdx = startIdx === -1 ? 0 : startIdx;
+			for (let step = 1; step <= videoSlides.length; step++) {
+				const candidate = videoSlides[(baseIdx + step) % videoSlides.length];
+				if (!failedMap[candidate.id]) {
+					return candidate.id;
+				}
+			}
+			return null;
+		},
+		[videoSlides],
+	);
 
-  const perspectiveDetails = {
-    facade: {
-      tag: "Storefront & Street Elevation",
-      title: `${activeUnit.unitNumber} · ${activeUnit.headline}`,
-      summary:
-        "Full-height frameless acoustic glass fronting the active commercial promenade with continuous customer footfall.",
-      badge: "High Visibility Frontage",
-    },
-    interior: {
-      tag: "Move-In Ready Interior Volume",
-      title: `${activeUnit.specs.areaSqm} m² Open Commercial Volume`,
-      summary:
-        "Wide-column spacing, natural daylight exposure, and polished stone flooring ready for luxury retail or executive workspace setup.",
-      badge: "Immediate Handover",
-    },
-    executive: {
-      tag: "Executive Horizon & Outlook",
-      title: `Prime Commercial Floor · ${activeUnit.buildingName}`,
-      summary:
-        "Panoramic floor-to-ceiling city views, sound-insulated glass line, and high-speed elevator access directly to the corporate lobby.",
-      badge: "Move-In Ready",
-    },
-    floorplan: {
-      tag: "Architectural CAD Layout",
-      title: `CAD Floor Plan · ${activeUnit.specs.areaSqm} m² Net Leasable`,
-      summary:
-        "Optimized rectangular layout allowing maximum customer flow, clear merchandising walls, and direct access from the central atrium corridor.",
-      badge: "Zero Dead Space",
-    },
-  };
+	const nextVideoId = useMemo(
+		() => findNextPlayableVideoId(activeSlide, failedVideoIds),
+		[findNextPlayableVideoId, activeSlide, failedVideoIds],
+	);
 
-  const currentInfo = perspectiveDetails[perspective];
+	const handleVideoEnded = useCallback(
+		(endedId) => {
+			const nextId = findNextPlayableVideoId(endedId, failedVideoIds);
+			if (nextId && nextId !== endedId) {
+				setActiveSlide(nextId);
+			}
+		},
+		[findNextPlayableVideoId, failedVideoIds],
+	);
 
-  return (
-    <section className="relative w-full bg-[#02132b] text-white overflow-hidden border-b border-primary-950 shadow-2xl">
-      {/* ── Top Bar: High-Contrast Unit Pills ── */}
-      <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0da6f2] text-white text-[11px] font-extrabold shadow-sm">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Interactive Space Showcase</span>
-          </span>
+	const handleVideoError = useCallback(
+		(failedId) => {
+			setFailedVideoIds((prev) => {
+				if (prev[failedId]) return prev;
+				const updated = { ...prev, [failedId]: true };
+				setActiveSlide((current) => {
+					if (current !== failedId) return current;
+					return findNextPlayableVideoId(failedId, updated) ?? current;
+				});
+				return updated;
+			});
+		},
+		[findNextPlayableVideoId],
+	);
 
-          <button
-            type="button"
-            onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors cursor-pointer"
-          >
-            {isAutoPlaying ? (
-              <Pause className="w-3 h-3 text-[#0da6f2]" />
-            ) : (
-              <Play className="w-3 h-3 text-emerald-400" />
-            )}
-            <span>{isAutoPlaying ? "Auto-Tour" : "Paused"}</span>
-          </button>
-        </div>
+	if (!activeUnit) return null;
 
-        {/* Featured Units Switcher (Bright White & Cyan Pills) */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {featuredUnits.slice(0, 5).map((unit) => {
-            const isSelected = unit.id === activeUnit.id;
-            return (
-              <button
-                key={unit.id}
-                type="button"
-                onClick={() => {
-                  onSelectUnit(unit);
-                  setProgress(0);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  isSelected
-                    ? "bg-[#0da6f2] text-white shadow-md scale-105"
-                    : "bg-white/10 hover:bg-white/20 border border-white/15 text-white"
-                }`}
-              >
-                <span className="font-mono">{unit.unitNumber}</span>
-                <span className="mx-1 text-white/70">·</span>
-                <span className="text-white font-semibold">{unit.specs.areaSqm} m²</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+	const currentSlide = slides.find((s) => s.id === activeSlide) || slides[0];
+	const activeIsVideo = currentSlide?.type === "video";
 
-      {/* ── Main Viewport ── */}
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2">
-        <div className="relative h-[540px] sm:h-[600px] lg:h-[640px] w-full overflow-hidden rounded-3xl border border-white/20 bg-slate-950 shadow-2xl">
-          {/* Photos: Facade / Interior / Executive */}
-          {perspective !== "floorplan" ? (
-            <div className="absolute inset-0 transition-all duration-700 ease-out">
-              <div
-                style={{
-                  transform:
-                    perspective === "interior"
-                      ? `scale(1.12) translate3d(${panOffset}%, 0, 0)`
-                      : "scale(1.02)",
-                }}
-                className="h-full w-full transition-transform duration-300 ease-out"
-              >
-                <ResilientImage
-                  src={getImageForPerspective()}
-                  alt={currentInfo.title}
-                  fallbackTitle={`${activeUnit.unitNumber} · Ready for Occupancy`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+	const exploreSpaces = () => {
+		const el = document.getElementById("available-units");
+		if (!el) return;
+		const top =
+			el.getBoundingClientRect().top + window.pageYOffset - SCROLL_OFFSET;
+		window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+	};
 
-              {/* Protective Dark Backdrop Gradient (Ensures White Text is 100% Readable) */}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-transparent" />
+	return (
+		<section
+			id="spatial-tour"
+			aria-label="Edifice Lord commercial architecture showcase"
+			className="relative isolate overflow-hidden bg-[#0a2346] text-white min-h-[78svh] lg:min-h-[min(880px,calc(100svh_-_4.25rem))]"
+		>
+			{/* Full-bleed Architectural Drone & Space Stage */}
+			<HeroMediaStage
+				slides={slides}
+				activeId={activeSlide}
+				nextVideoId={nextVideoId}
+				isPaused={isPaused}
+				reduceMotion={reduceMotion}
+				failedIds={failedVideoIds}
+				onVideoEnded={handleVideoEnded}
+				onVideoError={handleVideoError}
+			/>
 
-              {/* Pan Slider for Interior */}
-              {perspective === "interior" && (
-                <div className="absolute top-5 right-5 z-20 rounded-2xl bg-black/75 backdrop-blur-xl border border-white/25 px-4 py-2 flex items-center gap-3">
-                  <span className="text-xs font-bold text-white">Rotate View</span>
-                  <input
-                    type="range"
-                    min={-12}
-                    max={12}
-                    step={0.5}
-                    value={panOffset}
-                    onChange={(e) => {
-                      setPanOffset(Number(e.target.value));
-                      setIsAutoPlaying(false);
-                    }}
-                    className="w-24 accent-[#0da6f2] cursor-pointer"
-                  />
-                </div>
-              )}
-            </div>
-          ) : (
-            /* Clean Architectural CAD View */
-            <div className="absolute inset-0 bg-[#02132b] flex flex-col justify-between p-6 sm:p-10 transition-all duration-700 ease-out">
-              <div className="flex items-center justify-between text-xs text-white z-10 font-bold">
-                <span className="text-[#0da6f2] text-sm">
-                  {activeUnit.unitNumber} · Space Dimension Plan ({activeUnit.specs.areaSqm} m²)
-                </span>
-                <span className="bg-white/10 px-2 py-0.5 rounded text-white font-mono">
-                  Scale 1:100
-                </span>
-              </div>
+			{/* Subtle edge-only gradients so the architecture stays bright and unobstructed */}
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-tr from-[#01142e]/62 via-[#02132b]/18 to-transparent max-lg:from-[#01142e]/65 max-lg:via-[#02132b]/25"
+			/>
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-[#01142e]/52 via-[#02132b]/18 to-transparent"
+			/>
 
-              <div className="relative flex-1 flex items-center justify-center my-4 overflow-hidden">
-                <svg viewBox="0 0 800 320" className="w-full h-full max-h-[300px]" role="img">
-                  <rect x="50" y="20" width="700" height="260" fill="#041a38" stroke="#0da6f2" strokeWidth="1.5" rx="8" />
-                  <rect x="120" y="45" width="560" height="210" fill="#032552" stroke="#38bdf8" strokeWidth="2.5" rx="4" />
-                  <line x1="160" y1="255" x2="640" y2="255" stroke="#0da6f2" strokeWidth="6" strokeLinecap="round" />
-                  <text x="400" y="280" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="bold">
-                    MAIN SHOPPING PROMENADE &amp; WALKWAY ({activeUnit.specs.frontageMeters}m FRONTAGE)
-                  </text>
-                  <path d="M 370 255 A 30 30 0 0 1 430 255" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="4 4" />
-                  <text x="400" y="240" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">
-                    CUSTOMER ENTRANCE
-                  </text>
-                  <text x="400" y="145" textAnchor="middle" fill="#ffffff" fontSize="18" fontWeight="bold">
-                    {activeUnit.unitType.toUpperCase()}
-                  </text>
-                  <text x="400" y="170" textAnchor="middle" fill="#38bdf8" fontSize="14" fontWeight="600">
-                    {activeUnit.specs.areaSqm} m² Net Usable Area · Ready for Fit-Out
-                  </text>
-                </svg>
-              </div>
-            </div>
-          )}
+			{/* Spacious Architectural Stage Container */}
+			<div className="relative z-20 mx-auto flex min-h-[inherit] max-w-7xl flex-col justify-between gap-12 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+				{/* Top-Right Scene Indicator Only */}
+				<div className="flex items-center justify-end">
+					<div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#02132b]/45 px-3.5 py-1.5 text-xs text-white backdrop-blur-xl">
+						<span
+							aria-hidden="true"
+							className={`h-2 w-2 rounded-full ${activeIsVideo && !isPaused && !reduceMotion
+									? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+									: "bg-[#0da6f2]"
+								}`}
+						/>
+						<span className="font-semibold">{currentSlide.label}</span>
+					</div>
+				</div>
 
-          {/* ── Control HUD Dock (Crisp White Active State) ── */}
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 z-30">
-            <div className="rounded-full bg-black/75 backdrop-blur-xl border border-white/25 p-1.5 flex items-center gap-1 shadow-2xl">
-              {PERSPECTIVES.map((p) => {
-                const isActive = perspective === p.id;
-                const Icon = p.icon;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setPerspective(p.id);
-                      setIsAutoPlaying(false);
-                    }}
-                    className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                      isActive
-                        ? "bg-[#0da6f2] text-white shadow-md scale-105"
-                        : "text-white/80 hover:text-white hover:bg-white/15"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{p.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+				{/* Bottom Editorial Headline & Media Dock (Leaves center & upper stage open) */}
+				<div className="space-y-7 pt-16 sm:pt-24 lg:pt-32">
+					<div className="max-w-xl">
 
-            {/* Auto-Play Progress */}
-            {isAutoPlaying && (
-              <div className="w-full h-1 bg-white/20 rounded-full mt-1.5 overflow-hidden">
-                <div
-                  className="h-full bg-[#0da6f2] transition-all duration-75"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            )}
-          </div>
 
-          {/* ── Bottom Overlay: High-Contrast Pure White Text ── */}
-          <div className="absolute inset-x-0 bottom-0 z-20 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6 pointer-events-none">
-            {/* Left Content Block */}
-            <div className="max-w-xl pointer-events-auto">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-xs font-extrabold shadow-sm">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{currentInfo.badge}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/25 text-white text-xs font-bold">
-                  <MapPin className="w-3.5 h-3.5 text-[#0da6f2]" />
-                  <span>{activeUnit.buildingName} ({activeUnit.floor} Floor)</span>
-                </span>
-              </div>
+						<h1 className="mt-2.5 font-display text-4xl font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-[0_2px_20px_rgba(1,14,34,0.68)] sm:text-5xl lg:text-[3.5rem]">
+							Architectural Scale for{" "}
+							<span className="bg-gradient-to-r from-[#bae6fd] via-[#38bdf8] to-white bg-clip-text text-transparent">
+								Ambitious Commerce.
+							</span>
+						</h1>
 
-              {/* Bold Pure White Headline */}
-              <h2 className="font-display text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md">
-                {currentInfo.title}
-              </h2>
+						<p className="mt-3.5 max-w-md text-sm font-medium leading-relaxed text-slate-100 drop-shadow-[0_1px_12px_rgba(1,14,34,0.85)] sm:text-base">
+							Flagship retail frontages and executive corporate suites in a
+							landmark smart complex.
+						</p>
 
-              {/* Bright, Readable White Subtitle */}
-              <p className="mt-2 text-sm sm:text-base font-medium text-white drop-shadow-sm leading-relaxed max-w-lg">
-                {currentInfo.summary}
-              </p>
-            </div>
+						<div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+							<button
+								type="button"
+								onClick={exploreSpaces}
+								className="btn-accent inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold"
+							>
+								<span>Explore Spaces</span>
+								<ArrowRight className="h-4 w-4" aria-hidden="true" />
+							</button>
 
-            {/* Right Acrylic CTAs */}
-            <div className="flex flex-col items-stretch sm:items-end gap-3 pointer-events-auto shrink-0">
-              <div className="rounded-2xl bg-black/80 backdrop-blur-xl border border-white/25 p-3.5 flex flex-wrap items-center gap-3 shadow-2xl">
-                <div className="px-3.5 py-1 border-r border-white/25 text-left">
-                  <span className="text-[11px] text-slate-300 font-bold block uppercase tracking-wider">
-                    Rental Rate
-                  </span>
-                  <span className="font-mono text-sm sm:text-base font-extrabold text-white">
-                    {activeUnit.isPoa ? "Price on Application" : `${formatEtb(activeUnit.monthlyRentEtb)} / mo`}
-                  </span>
-                </div>
+							<button
+								type="button"
+								onClick={() =>
+									onScheduleInspection && onScheduleInspection(activeUnit)
+								}
+								className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/35 bg-[#02132b]/40 px-6 py-3.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-md transition-colors hover:bg-[#02132b]/60"
+							>
+								<CalendarCheck
+									className="h-4 w-4 text-[#0da6f2]"
+									aria-hidden="true"
+								/>
+								<span>Schedule a Visit</span>
+							</button>
+						</div>
+					</div>
 
-                <button
-                  type="button"
-                  onClick={() => onApplyLease && onApplyLease(activeUnit)}
-                  className="btn-accent inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md cursor-pointer"
-                >
-                  <FileSignature className="w-4 h-4" />
-                  <span>Apply for Lease</span>
-                </button>
+					{/* Compact Fluent Media Switcher Dock */}
+					<div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hidden">
+						<div
+							role="group"
+							aria-label="Select architectural view"
+							className="flex items-center gap-1.5 rounded-2xl border border-white/25 bg-[#02132b]/48 p-1.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] backdrop-blur-2xl"
+						>
+							{slides.map((slide, index) => {
+								const selected = slide.id === activeSlide;
+								return (
+									<button
+										key={slide.id}
+										type="button"
+										onClick={() => {
+											setActiveSlide(slide.id);
+											if (slide.type === "video") setIsPaused(false);
+										}}
+										aria-pressed={selected}
+										className={`group flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 ${selected
+												? "bg-white text-[#02132b] shadow-soft"
+												: "text-slate-100 hover:bg-white/15 hover:text-white"
+											}`}
+									>
+										<span className="relative hidden h-7 w-11 shrink-0 overflow-hidden rounded-lg bg-slate-900 sm:block">
+											<ResilientImage
+												src={slide.poster || slide.src}
+												alt=""
+												fallbackTitle={slide.label}
+												className="h-full w-full object-cover"
+											/>
+											<span
+												aria-hidden="true"
+												className="absolute bottom-0.5 right-0.5 rounded bg-[#01142e]/80 p-0.5 text-white"
+											>
+												{slide.type === "video" ? (
+													<Film className="h-2.5 w-2.5 text-[#0da6f2]" />
+												) : (
+													<ImageIcon className="h-2.5 w-2.5 text-emerald-400" />
+												)}
+											</span>
+										</span>
 
-                <button
-                  type="button"
-                  onClick={() => onScheduleInspection && onScheduleInspection(activeUnit)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 border border-white/30 text-white transition-colors cursor-pointer"
-                >
-                  <CalendarCheck className="w-4 h-4 text-[#0da6f2]" />
-                  <span>Schedule Tour</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+										<span className="flex flex-col pr-1">
+											<span className="flex items-center gap-1.5 text-xs font-bold leading-tight">
+												<span
+													className={`font-mono text-[10px] tabular-nums ${selected ? "text-[#0284c7]" : "text-slate-300"
+														}`}
+												>
+													0{index + 1}
+												</span>
+												<span>{slide.label}</span>
+											</span>
+										</span>
+									</button>
+								);
+							})}
+						</div>
 
-        {/* ── Commercial Highlights Footer (Clean, High-Contrast White Cards) ── */}
-        <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4">
-            <span className="text-slate-300 text-[11px] font-bold uppercase tracking-wider block">Net Usable Area</span>
-            <span className="font-mono text-lg font-extrabold text-white mt-0.5 block">{activeUnit.specs.areaSqm} m²</span>
-          </div>
-
-          <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4">
-            <span className="text-slate-300 text-[11px] font-bold uppercase tracking-wider block">Storefront Frontage</span>
-            <span className="font-mono text-lg font-extrabold text-white mt-0.5 block">
-              {activeUnit.specs.frontageMeters} Meters Glass Line
-            </span>
-          </div>
-
-          <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4">
-            <span className="text-slate-300 text-[11px] font-bold uppercase tracking-wider block">Customer Footfall</span>
-            <span className="font-mono text-lg font-extrabold text-[#0da6f2] mt-0.5 block">
-              Primary Promenade
-            </span>
-          </div>
-
-          <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-4">
-            <span className="text-slate-300 text-[11px] font-bold uppercase tracking-wider block">Occupancy Handover</span>
-            <span className="font-mono text-lg font-extrabold text-emerald-400 mt-0.5 block">
-              Immediate Keys Handover
-            </span>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+						{activeIsVideo && !reduceMotion && (
+							<button
+								type="button"
+								onClick={() => setIsPaused((p) => !p)}
+								aria-label={
+									isPaused ? "Play drone video" : "Pause drone video"
+								}
+								title={isPaused ? "Play drone video" : "Pause drone video"}
+								className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-white/25 bg-[#02132b]/48 text-white backdrop-blur-2xl transition-colors hover:bg-white/15"
+							>
+								{isPaused ? (
+									<Play className="h-4 w-4 text-[#0da6f2]" aria-hidden="true" />
+								) : (
+									<Pause className="h-4 w-4" aria-hidden="true" />
+								)}
+							</button>
+						)}
+					</div>
+				</div>
+			</div>
+		</section>
+	);
 }

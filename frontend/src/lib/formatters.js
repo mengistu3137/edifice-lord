@@ -1,20 +1,46 @@
+// frontend/src/lib/formatters.js
 import { format, parseISO } from "date-fns";
 
-export function formatCurrency(amount) {
+// Diaspora exchange benchmark: 1 USD ~ 125 ETB (configurable)
+export const ETB_TO_USD_RATE = 125;
+
+export function formatCurrency(amount, currency = "ETB") {
   const numeric = Number(amount) || 0;
+  if (currency === "USD") {
+    const usd = numeric / ETB_TO_USD_RATE;
+    return `$${usd.toLocaleString("en-US", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })} USD`;
+  }
   return `${numeric.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   })} ETB`;
 }
 
-export function formatEtb(amount) {
-  const numeric = Number(amount) || 0;
-  return `${numeric.toLocaleString("en-US")} ETB`;
+export function formatEtb(amount, currency = "ETB") {
+  return formatCurrency(amount, currency);
 }
 
-export function formatCompactEtb(amount) {
+export function formatPricePerSqm(monthlyRentEtb, areaSqm, currency = "ETB") {
+  if (!areaSqm || areaSqm <= 0 || !monthlyRentEtb) return "—";
+  const ratePerSqm = monthlyRentEtb / areaSqm;
+  if (currency === "USD") {
+    const usdPerSqm = ratePerSqm / ETB_TO_USD_RATE;
+    return `$${usdPerSqm.toFixed(1)} / m²`;
+  }
+  return `${Math.round(ratePerSqm).toLocaleString("en-US")} ETB / m²`;
+}
+
+export function formatCompactEtb(amount, currency = "ETB") {
   const numeric = Number(amount) || 0;
+  if (currency === "USD") {
+    const usd = numeric / ETB_TO_USD_RATE;
+    if (usd >= 1_000_000) return `$${(usd / 1_000_000).toFixed(1)}M USD`;
+    if (usd >= 1_000) return `$${(usd / 1_000).toFixed(0)}K USD`;
+    return `$${Math.round(usd)} USD`;
+  }
   if (numeric >= 1_000_000) {
     return `${(numeric / 1_000_000).toFixed(1)}M ETB`;
   }
